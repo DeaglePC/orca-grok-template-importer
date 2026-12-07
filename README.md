@@ -1,34 +1,83 @@
-# Grok 模板库
+<h1 align="center"><img src="docs/images/cover.png" alt="Grok Template Importer for Orca"></h1>
 
-在 Orca 桌面版浏览、搜索和导入 [Grok 官方市场](https://grok.com/marketplace)的 Bot 模板。指令、记忆和技能会保存为本地 Markdown 文件，可重复用于创建 Bot。
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
 
-## 安装
+Browse the Grok Bot Marketplace from Orca’s sidebar and turn a public template into a folder of editable Markdown files. Start with a single bot, or save a roster of templates to use together.
 
-需要 Orca 桌面版 1.4.280 或更高版本。用以下命令安装插件。
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#batch-import">Batch import</a> ·
+  <a href="#export-format">Export format</a> ·
+  <a href="https://grok.com/marketplace">Grok Marketplace</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
+
+## Quick start
+
+Install in **Orca Desktop 1.4.280 or later**. The plugin runs as a trusted local worker under your system account to fetch public templates and write your library. Review the permissions Orca displays during installation.
 
 ```sh
 orca plugin install DeaglePC/orca-grok-template-importer
 ```
 
-按 Orca 的提示确认「受信任的本地进程」权限。插件以当前系统账户读取 Grok 公开页面，并将模板保存到用户主目录下的 `Orca Templates/Grok`。安装后从右侧栏打开 **Grok 模板库**。
+1. Open **Grok 模板库** in the right sidebar. In **官方市场** (Marketplace), search by name, author or description, or choose a category.
+2. On Windows, select **导入并创建** (Import and create). The plugin saves the template and operates Orca’s foreground window to fill in the folder and bot name.
+3. Review the form and click **创建** (Create). In the new bot’s chat, review the import plan and confirm the items you want to apply.
 
-## 使用
+The panel uses Chinese labels. For a manual import, open **我的模板** (My templates), expand the saved template and copy its folder path. In Orca’s **Bots** menu, open **+ → New bot → Import from another app** and choose that folder.
 
-- 在**官方市场**搜索模板，点击「导入并创建」。Windows 版会在前台打开 Orca 的原生创建表单，自动选择文件夹并填写名称。核对后点「创建」，再到新 Bot 的聊天中确认导入内容。
-- 在**手动导入**中粘贴市场详情链接、旧版 `x.ai/bot/…` 分享链接或 `grokbot://` 链接，也可导入 UTF-8 JSON 文件（每个最多 200 KiB）。「我的模板」里可复制已保存的文件夹路径。
-- 点**批量导入**可一次勾选多个模板。填写团队名称会同时保存成员清单。需要原生群聊时，在 Orca 中将创建好的 Bot 加入群组。
+## Screenshots
 
-插件按市场公开内容转换模板。页面只提供摘要时会保留摘要，例行任务和连接器列在导入计划中供你确认。
+The marketplace view shows *Projects Manager* and *Researchy* under Engineering. The batch view shows *Recruiting Coordinator* and *Talent Discovery* selected for a hiring team. Select either image for a full-size view.
 
-## 开发
+<p align="center">
+  <a href="docs/images/marketplace.png"><img src="docs/images/marketplace.png" width="385" align="top" alt="Marketplace filtered to Engineering, showing Projects Manager and Researchy with import buttons"></a>
+  <a href="docs/images/batch-import.png"><img src="docs/images/batch-import.png" width="385" align="top" alt="Batch import with two recruiting templates selected and the team name Hiring team"></a>
+</p>
 
-在仓库根目录运行以下命令即可校验插件并执行测试。
+## Batch import
+
+Select **批量导入** (Batch import), check the templates you want, and click **导入所选** (Import selected). Enter a team name to save the member list in **我的模板**. To start a group chat, create the member bots you need and add them to a group in Orca.
+
+You can also paste one template link per line in **手动导入** (Manual import), or import UTF-8 JSON files up to 200 KiB each. Marketplace links, legacy `x.ai/bot/…` links and `grokbot://` template links are supported.
+
+<details>
+<summary>Example team JSON for the hiring team above</summary>
+
+```json
+{
+  "name": "Hiring team",
+  "members": [
+    "https://grok.com/marketplace/bots/mr-toms",
+    "https://grok.com/marketplace/bots/sherlock"
+  ]
+}
+```
+
+</details>
+
+## Export format
+
+Exports live under `Orca Templates/Grok` in your home folder. Each template gets a `*-export` folder. Its contents depend on what the source publishes.
+
+| File | Contents |
+| --- | --- |
+| `SOUL.md` | Bot name, description and instructions |
+| `MEMORY.md` | Memory notes |
+| `skills/<name>/SKILL.md` | One file per skill, with its public description or instructions |
+| `ROUTINES.md` · `INTEGRATIONS.md` | Routine and connector details for Orca’s import review |
+| `SOURCE.md` | Source link or author, when available |
+
+Some marketplace entries publish only a summary. To import fuller instructions you already have, paste a JSON object with `name` and `instructions` in **手动导入**.
+
+## Development
+
+Run these checks from the repository root. The plugin has no build step.
 
 ```sh
 orca plugin validate .
 orca plugin test .
 ```
 
-## 许可
-
-插件源代码采用 [MIT 许可证](LICENSE)。
+Plugin source code is available under the [MIT license](LICENSE).
