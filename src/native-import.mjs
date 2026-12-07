@@ -49,7 +49,7 @@ function dialogControls(rows, title) {
 function runCli(args, { input, signal } = {}) {
   const cli = process.env.ORCA_CLI_COMMAND || join(process.env.LOCALAPPDATA || '', 'Programs', 'orca', 'resources', 'bin', 'orca.exe')
   return new Promise((resolve, reject) => {
-    const child = execFile(cli, ['computer', ...args, '--environment', 'local', '--app', 'Orca', '--json'], {
+    const child = execFile(cli, ['computer', ...args, '--environment', 'local', '--json'], {
       windowsHide: true, encoding: 'utf8', timeout: 12000, maxBuffer: 4 * 1024 * 1024, signal
     }, (error, stdout) => {
       let data
@@ -72,25 +72,50 @@ async function waitFor(read, message) {
   throw new Error(message)
 }
 
+function isOrcaApp(app) {
+  return /^orca(?:\.exe)?$/i.test(app?.name) && /^(?:orca(?:\.exe)?|com\.stablyai\.orca)$/i.test(app?.bundleId)
+}
+
 export async function prepareNativeImport(entry, run = runCli, requestSignal) {
   if (process.platform !== 'win32' && run === runCli) throw new Error('自动填写目前支持 Windows 版 Orca。')
   const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(75000)]) : AbortSignal.timeout(75000)
   const session = randomUUID()
-  const windows = async () => (await run(['list-windows'], { signal })).windows
+  // A name selector can match another app's window title (e.g. a GitHub tab).
+  const { apps } = await run(['list-apps'], { signal })
+  const candidates = apps.filter(app => app.isRunning && isOrcaApp(app) && Number.isSafeInteger(app.pid) && app.pid > 0)
+  if (!candidates.length) throw new Error('未找到正在运行的 Orca 桌面进程。请打开 Orca 后重试。')
+  if (candidates.length !== 1) throw new Error('检测到多个 Orca 桌面进程。请仅保留要导入的实例后重试。')
+  const pid = candidates[0].pid
+  const target = ['--app', 'pid:' + pid]
+  const checkOwner = app => {
+    if (app?.pid !== pid || !isOrcaApp(app)) throw new Error('无法确认窗口属于当前 Orca 进程。自动填写已停止，请重试。')
+  }
+  const windows = async () => {
+    const result = await run(['list-windows', ...target], { signal })
+    checkOwner(result.app)
+    for (const window of result.windows) checkOwner(window.app)
+    return result.windows
+  }
   const initial = await windows()
   const main = initial.filter(w => !w.isMinimized && !w.isOffscreen && !folderTitle.test(w.title))
   if (main.length !== 1 || initial.some(w => folderTitle.test(w.title))) {
     throw new Error('请在一个可见的 Orca 主窗口中操作，并先关闭已有文件夹选择框。')
   }
   const mainId = main[0].id
-  const act = async (command, id, args = [], input) => run([command, '--window-id', String(id),
+  const act = (command, id, args = [], input) => run([command, ...target, '--window-id', String(id),
     '--session', session, '--no-screenshot', ...args], { input, signal })
-  const snapshot = async id => controls((await act('get-app-state', id)).snapshot)
+  const snapshot = async id => {
+    const { snapshot: state } = await act('get-app-state', id)
+    checkOwner(state?.app)
+    if (state.window?.id !== id) throw new Error('Orca 当前窗口已变化。请重新打开模板后重试。')
+    return controls(state)
+  }
   const click = (id, target) => act('click', id, ['--element-index', String(target.index), '--restore-window'])
   const fill = (id, target, value) => act('set-value', id, ['--element-index', String(target.index), '--value-stdin'], value)
   const rows = await snapshot(mainId)
   const plus = find(rows, button, newMenu)
-  if (!plus || dialogControls(rows).length) throw new Error('请关闭已有弹窗，并展开 Orca 左侧的 Bots 区域。')
+  if (dialogControls(rows).length) throw new Error('Orca 窗口中已有弹窗。请关闭后重试。')
+  if (!plus) throw new Error('Orca 左侧的「新建 bot 或群组」按钮不可用。请显示侧边栏并展开 Bots 后重试。')
   await act('perform-secondary-action', mainId, ['--element-index', String(plus.index), '--action', 'Expand'])
   const menuRead = () => snapshot(mainId)
   await waitFor(async () => find(await menuRead(), item, newBot), '未找到 Orca 的新建 Bot 菜单。')

@@ -189,8 +189,11 @@ test('rejects unsupported hosts and metadata-only templates', () => {
   assert.equal(refused, true)
 })
 
-test('fills only the saved folder and name, and leaves the native Create button for the owner', async () => {
+test('pins every desktop operation to Orca even when Chrome has the Orca repository open', async () => {
   const entry = { path: join(tmpdir(), 'Grok-测试-export'), name: 'Grok 测试' }
+  const orca = { name: 'Orca', bundleId: 'Orca', pid: 56, isRunning: true }
+  const chrome = { name: 'chrome', bundleId: 'chrome', pid: 81, isRunning: true,
+    title: 'DeaglePC/orca-grok-template-importer - Google Chrome' }
   const views = [
     '3 按钮 新建 bot 或群组, Secondary Actions: Expand',
     '4 菜单项 新建 bot, Secondary Actions: Expand',
@@ -205,8 +208,16 @@ test('fills only the saved folder and name, and leaves the native Create button 
   const clicked: string[] = []
   const inputs: string[] = []
   const run = async (args: string[], options: { input?: string }) => {
-    if (args[0] === 'list-windows') return { windows: [{ id: 42, title: 'Orca' }] }
-    if (args[0] === 'get-app-state') return { snapshot: { treeText: views.shift(), disabledElementIndexes: [] } }
+    if (args[0] === 'list-apps') {
+      assert.deepEqual(args, ['list-apps'])
+      return { apps: [chrome, orca] }
+    }
+    assert.equal(args[args.indexOf('--app') + 1], 'pid:56')
+    if (args[0] === 'list-windows') return { app: orca, windows: [{ app: orca, id: 42, title: 'Orca' }] }
+    assert.equal(args[args.indexOf('--window-id') + 1], '42')
+    if (args[0] === 'get-app-state') return { snapshot: {
+      app: orca, window: { id: 42 }, treeText: views.shift(), disabledElementIndexes: []
+    } }
     if (args[0] === 'click') clicked.push(args[args.indexOf('--element-index') + 1])
     if (args[0] === 'set-value') inputs.push(options.input!)
     return {}
@@ -214,6 +225,47 @@ test('fills only the saved folder and name, and leaves the native Create button 
   assert.deepEqual(await prepareNativeImport(entry, run), { name: entry.name })
   assert.deepEqual(clicked, ['5', '8', '10'])
   assert.deepEqual(inputs, [entry.path, entry.name])
+})
+
+test('stops before window discovery when there is no unique running Orca PID', async () => {
+  const entry = { name: 'Preview', path: tmpdir() }
+  const app = { name: 'Orca', bundleId: 'Orca', pid: 42, isRunning: true }
+  for (const apps of [
+    [{ ...app, name: 'chrome', bundleId: 'chrome', title: 'Orca' }],
+    [{ ...app, pid: 0 }], [{ ...app, isRunning: false }], [app, { ...app, pid: 43 }]
+  ]) {
+    const calls: string[] = []
+    await rejects(prepareNativeImport(entry, async (args: string[]) => {
+      calls.push(args[0])
+      return { apps }
+    }), /Orca 桌面进程/)
+    assert.deepEqual(calls, ['list-apps'])
+  }
+})
+
+test('stops before input if the window list or snapshot identifies a different target', async () => {
+  const orca = { name: 'Orca', bundleId: 'Orca', pid: 17, isRunning: true }
+  const other = { name: 'chrome', bundleId: 'chrome', pid: 38 }
+  for (const mismatch of ['list owner', 'window owner', 'snapshot owner', 'reused pid', 'window ID']) {
+    const actions: string[] = []
+    const run = async (args: string[]) => {
+      if (args[0] === 'list-apps') return { apps: [orca] }
+      assert.equal(args[args.indexOf('--app') + 1], 'pid:17')
+      if (args[0] === 'list-windows') return {
+        app: mismatch === 'list owner' ? other : orca,
+        windows: [{ id: 51, title: 'Orca', app: mismatch === 'window owner' ? other : orca }]
+      }
+      if (args[0] === 'get-app-state') return { snapshot: {
+        app: mismatch === 'snapshot owner' ? other : mismatch === 'reused pid' ? { ...other, pid: orca.pid } : orca,
+        window: { id: mismatch === 'window ID' ? 52 : 51 },
+        treeText: '3 按钮 新建 bot 或群组, Secondary Actions: Expand'
+      } }
+      actions.push(args[0])
+      throw new Error('unexpected desktop input')
+    }
+    await rejects(prepareNativeImport({ name: 'Preview', path: tmpdir() }, run), /无法确认窗口|窗口已变化/)
+    assert.deepEqual(actions, [])
+  }
 })
 
 test('opens only saved library IDs and permits retry after a desktop error', async () => {
