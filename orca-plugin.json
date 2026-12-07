@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 2,
+  "id": "grok-template-importer",
+  "publisher": "deaglepc",
+  "name": "Grok 模板库",
+  "version": "1.3.1",
+  "description": "浏览 Grok 官方模板市场，在 Windows 版 Orca 中从模板创建 Bot，也支持保存团队模板。",
+  "engines": {
+    "orca": ">=1.4.280"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "library",
+        "title": "Grok 模板库",
+        "icon": {
+          "viewBox": "0 0 80 80",
+          "mode": "fill",
+          "path": "M21 3 H57 C70 3 75 8 75 21 V56 C75 69 69 74 57 74 H21 C8 74 3 69 3 56 V21 C3 8 8 3 21 3 Z M6.6 29 V55 C6.6 66.6 10.5 70.4 21.8 70.4 H56.4 C66.4 70.4 71.3 66.3 71.3 55.4 C70.2 37.4 58.4 21.4 43 16.2 C29.9 11.8 15.1 16.5 6.6 29 Z M31 32.8 C33.3 31.2 36.4 32 38.1 34.5 L45.6 45.2 C47.3 47.6 46.7 50.5 44.4 52 C42.1 53.4 39.2 52.7 37.5 50.3 L29.9 39.4 C28.3 37 28.7 34.4 31 32.8 Z M49.4 24.9 C50.9 23.5 53.2 24 55.4 26.1 C58.5 29 61.3 32.8 63.5 36.9 C64.9 39.6 64.5 41.4 63 42.3 C61.3 43.3 59.3 42.2 57.9 40.1 L50 29.7 C48.5 27.6 48.1 26.1 49.4 24.9 Z"
+        },
+        "entry": "panel.html"
+      }
+    ]
+  }
+}

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok 模板库</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 16px; font: 13px/1.55 var(--orca-font-sans, system-ui), sans-serif; color: var(--orca-foreground, #293231); background: var(--orca-background, #fff) }
+  main { max-width: 44rem; margin: auto }
+  h3, p { margin: 0 }
+  h3 { font-size: 13px }
+  .hint, small { color: var(--orca-muted-foreground, #596967) }
+  .hint { margin: 3px 0 10px }
+  textarea, input, button { font: inherit }
+  textarea, input[type=text] { width: 100%; padding: 8px; border: 1px solid var(--orca-input, #aab8b6); border-radius: 6px; color: inherit; background: var(--orca-background, transparent) }
+  textarea { resize: vertical; min-height: 54px; display: block; margin: 5px 0 8px }
+  :focus-visible { outline: 2px solid var(--orca-ring, #257264); outline-offset: 2px }
+  button { border: 1px solid var(--orca-border, #bfcac8); color: inherit; background: transparent; border-radius: 6px; padding: 5px 10px; cursor: pointer }
+  button:hover { background: var(--orca-accent, #edf4f1) }
+  button:disabled { opacity: .55; cursor: wait }
+  button.primary { background: var(--orca-primary, #235f53); color: var(--orca-primary-foreground, white); border-color: transparent }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px }
+  .status { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere }
+  .error { color: var(--orca-destructive, #b83a32) }
+  details { padding: 9px 0; border-bottom: 1px solid var(--orca-border, #ced5d4); overflow-wrap: anywhere }
+  summary { cursor: pointer; font-weight: 600 }
+  summary small { font-weight: 400; margin-left: 7px }
+  details p, details h3 { margin: 8px 0 3px }
+  details input { font: 12px/1.5 var(--orca-font-mono, monospace); margin: 3px 0 6px }
+  .steps { color: var(--orca-muted-foreground, #596967); margin-top: 8px }
+  nav { display: flex; border-bottom: 1px solid var(--orca-border, #ced5d4); margin-bottom: 12px; gap: 12px }
+  nav button { padding: 5px 0 8px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; font-weight: 550; color: var(--orca-muted-foreground, #596967) }
+  nav button[aria-pressed=true] { border-bottom-color: var(--orca-primary, #235f53); color: inherit }
+  nav button:hover { color: inherit; background: transparent }
+  .status:empty { display: none }
+  #notice:not(:empty) { margin: 0 0 12px }
+  .toolbar, .market-head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .toolbar { margin: 7px 0 8px; flex-wrap: wrap }
+  .toolbar select { max-width: 70%; font: inherit; padding: 4px 6px; color: inherit; background: var(--orca-background, #fff); border: 1px solid var(--orca-border, #bfcac8); border-radius: 5px }
+  .market-item { border-top: 1px solid var(--orca-border, #ced5d4); padding: 12px 0; overflow-wrap: anywhere }
+  .market-item h3 { font-size: 14px; line-height: 1.35 }
+  .market-item button { flex-shrink: 0; padding: 3px 9px }
+  .market-item p { margin-top: 5px; color: var(--orca-muted-foreground, #596967); font-size: 12px }
+  .market-item small { display: block; margin-top: 2px }
+  #more { margin: 5px 0 10px; width: 100% }
+  #market-status { margin: 6px 0 }
+  #batch-tools { padding: 9px 0; border-top: 1px solid var(--orca-border, #ced5d4) }
+  #batch-tools input { margin-bottom: 6px }
+  .pick-member { display: flex; gap: 7px; align-items: center; cursor: pointer }
+  .pick-member input { flex-shrink: 0; margin: 0 }
+  #teams { margin-bottom: 12px }
+  #teams:empty { display: none }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body><main>
+  <nav aria-label="模板库视图">
+    <button type="button" data-view="market" aria-pressed="true" aria-controls="market">官方市场</button>
+    <button type="button" data-view="library" aria-pressed="false" aria-controls="library">我的模板</button>
+    <button type="button" data-view="manual" aria-pressed="false" aria-controls="manual">手动导入</button>
+  </nav>
+  <p id="notice" class="status" role="status" aria-live="polite"></p>
+  <section id="market" aria-label="官方市场">
+    <input type="text" id="query" aria-label="搜索模板" placeholder="搜索模板名称、作者或简介" autocomplete="off">
+    <div class="toolbar">
+      <select id="category" aria-label="模板分类"><option value="">全部分类</option></select>
+      <div class="actions"><button type="button" id="batch-mode" aria-pressed="false">批量导入</button><button type="button" id="refresh">刷新</button></div>
+    </div>
+    <div id="batch-tools" hidden>
+      <input type="text" id="team-name" aria-label="团队名称" placeholder="团队名称（留空则仅导入成员模板）">
+      <button type="button" id="batch-import" class="primary" disabled>导入所选（0）</button>
+    </div>
+    <p id="market-status" class="hint" role="status" aria-live="polite"></p>
+    <p id="native-hint" class="hint">点「导入并创建」允许插件在前台操作 Orca，自动填写文件夹和 Bot 名称。最后由你确认创建。</p>
+    <div id="catalog"></div>
+    <button type="button" id="more" hidden>显示更多</button>
+  </section>
+  <section id="manual" aria-label="手动导入" hidden>
+  <form id="form">
+    <label for="source">模板链接或 JSON</label>
+    <textarea id="source" rows="3" placeholder="每行一个模板链接，或粘贴团队 JSON" spellcheck="false"></textarea>
+    <div class="actions">
+      <button type="submit" class="primary" id="import">导入模板</button>
+      <button type="button" id="choose">选择 JSON 文件</button>
+      <input type="file" id="file" accept=".json,application/json" multiple hidden>
+    </div>
+  </form>
+  </section>
+  <section class="library" id="library" aria-label="我的模板" hidden>
+    <div id="teams"></div>
+    <div id="list">正在读取…</div>
+  </section>
+</main>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const call = (method, data) => window.orca.plugin.request(method, data, { timeoutMs: method === 'bots.prepare' ? 85000 : 30000 })
+const node = (tag, text) => { const item = document.createElement(tag); item.textContent = text; return item }
+let busy = false
+let entries = []
+let revision = 0
+let catalog = []
+let receivedCatalog = false
+let marketLoading = false
+let marketError = ''
+let importingLink = ''
+let batchMode = false
+const selectedMembers = new Map()
+let teams = []
+let lastBatch = null
+const pageSize = 12
+let visibleCount = pageSize
+const labels = new Map(Object.entries({
+  'From Grok Bot Team': 'Grok Bot 团队', Engineering: '工程', Sales: '销售', Marketing: '营销',
+  Design: '设计', Personal: '个人', 'Recruiting & People': '人力与招聘', Product: '产品', Operations: '运营'
+}))
+function switchView(view) {
+  for (const button of document.querySelectorAll('nav [data-view]')) {
+    const active = view === button.dataset.view
+    button.setAttribute('aria-pressed', String(active))
+    el(button.dataset.view).hidden = !active
+  }
+  window.scrollTo(0, 0)
+}
+document.querySelector('nav').addEventListener('click', event => {
+  const button = event.target.closest('button[data-view]')
+  if (button) { notice(''); switchView(button.dataset.view) }
+})
+function renderCatalog() {
+  const query = el('query').value.trim().toLocaleLowerCase()
+  const selected = el('category').value
+  const matches = catalog.filter(item => (!selected || item.categories.includes(selected)) &&
+    [item.name, item.author, item.description].some(text => text.toLocaleLowerCase().includes(query)))
+  const fragment = document.createDocumentFragment()
+  for (const item of matches.slice(0, visibleCount)) {
+    const card = document.createElement('article')
+    card.className = 'market-item'
+    const head = document.createElement('div')
+    head.className = 'market-head'
+    const byline = [item.author, ...item.categories.map(c => labels.get(c) || c)].filter(Boolean).join(' · ')
+    const heading = node('h3', item.name)
+    const caption = document.createElement('div')
+    if (batchMode) {
+      const label = document.createElement('label')
+      label.className = 'pick-member'
+      const check = document.createElement('input')
+      check.type = 'checkbox'
+      check.checked = selectedMembers.has(item.link)
+      check.disabled = busy
+      check.onchange = () => {
+        if (check.checked) selectedMembers.set(item.link, item.name)
+        else selectedMembers.delete(item.link)
+        updateBatchControls()
+      }
+      label.append(check, document.createTextNode(item.name))
+      heading.replaceChildren(label)
+    }
+    caption.append(heading)
+    if (byline) caption.append(node('small', byline))
+    const label = importingLink === item.link ? '正在导入…' : '导入并创建'
+    const button = node('button', label)
+    button.type = 'button'
+    button.setAttribute('aria-label', label + ' ' + item.name)
+    button.disabled = busy
+    button.onclick = () => runImport(item.link, true)
+    head.append(caption)
+    if (!batchMode) head.append(button)
+    card.append(head)
+    if (item.description) card.append(node('p', item.description))
+    fragment.append(card)
+  }
+  el('catalog').replaceChildren(fragment)
+  const status = el('market-status')
+  status.className = marketError ? 'status error' : 'hint'
+  if (marketLoading) status.textContent = receivedCatalog ? '正在刷新官方市场…' : '正在读取官方市场…'
+  else if (marketError) status.textContent = marketError + (receivedCatalog ? ' 当前显示上次读取的目录。' : '')
+  else if (!matches.length) status.textContent = catalog.length ? '没有匹配的模板，试试其他关键词或分类。' : '官方目录暂时没有模板。'
+  else status.textContent = query || selected ? matches.length + ' 个匹配模板' : catalog.length + ' 个模板'
+  el('more').hidden = visibleCount >= matches.length
+}
+async function loadCatalog() {
+  if (marketLoading) return
+  marketLoading = true
+  marketError = ''
+  el('refresh').disabled = true
+  renderCatalog()
+  try {
+    const items = await call('market.list')
+    const selected = el('category').value
+    const categories = new Set(items.flatMap(item => item.categories))
+    const picker = el('category')
+    picker.replaceChildren(new Option('全部分类', ''))
+    for (const category of categories) picker.add(new Option(labels.get(category) || category, category))
+    if (categories.has(selected)) picker.value = selected
+    catalog = items
+    receivedCatalog = true
+  } catch (error) {
+    marketError = '官方市场读取失败，可点击刷新重试。' + (error.message || '')
+  } finally {
+    marketLoading = false
+    el('refresh').disabled = false
+    renderCatalog()
+  }
+}
+el('refresh').onclick = loadCatalog
+el('query').oninput = el('category').onchange = () => { visibleCount = pageSize; renderCatalog() }
+el('more').onclick = () => { visibleCount += pageSize; renderCatalog() }
+function updateBatchControls() {
+  el('batch-mode').setAttribute('aria-pressed', String(batchMode))
+  el('batch-mode').textContent = batchMode ? '退出多选' : '批量导入'
+  el('batch-tools').hidden = !batchMode
+  el('native-hint').hidden = batchMode
+  const count = selectedMembers.size
+  el('batch-import').textContent = '导入所选（' + count + '）'
+  el('batch-import').disabled = busy || !count
+  el('batch-mode').disabled = el('team-name').disabled = busy
+}
+el('batch-mode').onclick = () => {
+  batchMode = !batchMode
+  if (!batchMode) selectedMembers.clear()
+  updateBatchControls(); renderCatalog()
+}
+el('batch-import').onclick = () => runBatch([...selectedMembers.keys()], el('team-name').value.trim())
+function notice(text, error = false) {
+  el('notice').textContent = text
+  el('notice').className = error ? 'status error' : 'status'
+}
+function render(openId) {
+  const list = el('list')
+  list.replaceChildren()
+  if (!entries.length) {
+    const empty = node('p','还没有模板。导入后可以在这里重复使用。')
+    empty.className = 'hint'; list.append(empty); return
+  }
+  for (const entry of entries) {
+    const card = document.createElement('details')
+    card.open = entry.id === openId
+    card.dataset.templateId = entry.id
+    const title = node('summary', entry.name)
+    title.append(node('small', entry.savedAt.slice(0,10)))
+    card.append(title)
+    if (entry.description) card.append(node('p',entry.description))
+    if (entry.author) card.append(node('small','作者 · ' + entry.author))
+    card.append(node('p',[entry.memories + ' 条记忆', entry.skills + ' 项技能', entry.routines + ' 个自动化', entry.integrations + ' 个连接器'].join(' · ')))
+    card.append(node('h3','在 Orca 中使用'))
+    const create = node('button','填写 Bot 创建表单')
+    create.dataset.create = ''
+    create.title = '允许插件在前台操作 Orca，自动选择此文件夹并填写 Bot 名称'
+    create.disabled = busy
+    create.onclick = async () => {
+      if (busy) return
+      setImportBusy(true)
+      try { await prepareBot(entry) } finally { setImportBusy(false) }
+    }
+    card.append(create, node('small',' 点击后会在前台填写 Orca 窗口。'))
+    const manual = document.createElement('details')
+    manual.className = 'manual-steps'
+    manual.append(node('summary','手动选择模板文件夹'))
+    const guide = node('p','点左侧 Bots 标题行右端的「+」，将鼠标停在「新建 bot」上，或用 ↓ 选中它再按 →。在右侧子菜单点「从其他应用导入…」。')
+    guide.className = 'steps'; manual.append(guide)
+    const choose = node('p','在「添加它生成的文件夹」下点「选择文件夹…」，粘贴下面的路径，然后用模板名称创建。如果先看到来源列表，切换到从导出文件夹导入。')
+    choose.className = 'steps'; manual.append(choose)
+    const path = document.createElement('input')
+    path.type = 'text'; path.readOnly = true; path.value = entry.path; path.setAttribute('aria-label','模板文件夹')
+    path.addEventListener('focus', () => path.select())
+    const copy = node('button','复制文件夹路径')
+    copy.addEventListener('click', async () => {
+      path.focus(); path.select()
+      try {
+        if (!document.execCommand('copy')) await navigator.clipboard.writeText(entry.path)
+        notice('已复制文件夹路径。')
+      } catch { notice('已选中路径，请按 Ctrl+C 或 ⌘C 复制。') }
+    })
+    manual.append(path, copy); card.append(manual); list.append(card)
+  }
+}
+function renderTeams(openId) {
+  const list = el('teams')
+  list.replaceChildren()
+  if (!teams.length) return
+  list.append(node('h3', '团队模板'))
+  for (const team of teams) {
+    const card = document.createElement('details')
+    card.open = team.id === openId
+    card.append(node('summary', team.name + ' · ' + team.members.length + ' 位成员'))
+    const roster = document.createElement('ul')
+    for (const member of team.members) roster.append(node('li', member.name))
+    const guide = node('p','各成员模板已保存。要在 Orca 里协作，先用模板创建所需的 Bot，再从 Bots 标题行的「+」选择「新建群组」。已有 Bot 可直接加入。')
+    const copy = node('button','复制建组请求')
+    copy.onclick = async () => {
+      const message = '请在本机 Orca 创建群组「' + team.name + '」。复用已有的同名 Bot，仅从以下文件夹创建缺少的成员，然后把这些成员加入群组：\n' +
+        team.members.map(m => m.name + ' — ' + m.path).join('\n')
+      const field = document.createElement('textarea')
+      field.value = message
+      card.append(field); field.select()
+      try {
+        if (!document.execCommand('copy')) await navigator.clipboard.writeText(message)
+        field.remove(); notice('已复制建组请求，可粘贴给桌面助手。')
+      } catch { notice('已选中建组请求，请按 Ctrl+C 或 ⌘C 复制。') }
+    }
+    card.append(roster,guide,copy); list.append(card)
+  }
+}
+function recordEntry(entry) {
+  revision++
+  entries = [entry, ...entries.filter(old => old.id !== entry.id)]
+}
+function setImportBusy(state) {
+  busy = state
+  el('import').disabled = el('choose').disabled = el('source').disabled = state
+  updateBatchControls()
+  for (const button of el('list').querySelectorAll('button[data-create]')) button.disabled = state
+  renderCatalog()
+}
+async function prepareBot(entry) {
+  notice('「' + entry.name + '」已保存。正在填写 Orca 创建表单…')
+  try {
+    const result = await call('bots.prepare', { id: entry.id })
+    notice('已填好「' + result.name + '」的创建表单。在 Orca 窗口中确认即可创建。')
+  } catch (error) {
+    const card = [...el('list').children].find(card => card.dataset.templateId === entry.id)
+    if (card) { card.open = true; card.querySelector('.manual-steps').open = true }
+    notice('「' + entry.name + '」已保存。' + (error.message || '自动填写中断。') + ' 可使用下方模板路径继续。', true)
+  }
+}
+function memberInput(value) {
+  if (typeof value === 'string' && value.trim()) return { link: value.trim() }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    if (typeof value.link === 'string' && value.link.trim()) return { link: value.link.trim() }
+    if (!Array.isArray(value.members)) return { template: value.template || value }
+  }
+  throw new Error('成员应为模板链接或单个模板 JSON。')
+}
+async function runBatch(members, name = '') {
+  if (busy) return
+  if (!Array.isArray(members) || !members.length || (name && members.length < 2)) {
+    notice(name ? '团队至少需要两个不同的成员。' : '请选择要导入的模板。', true); return
+  }
+  const key = JSON.stringify([name,members])
+  if (lastBatch?.key !== key) lastBatch = { key, done: new Map() }
+  const done = lastBatch.done
+  const failures = []
+  setImportBusy(true)
+  try {
+    for (const [i, member] of members.entries()) {
+      if (done.has(i)) continue
+      const label = member?.name || member?.template?.name || selectedMembers.get(member) || '成员 ' + (i + 1)
+      notice('正在导入 ' + (i + 1) + '/' + members.length + ' · ' + label)
+      try {
+        const { entry } = await call('library.import', memberInput(member))
+        done.set(i, entry); recordEntry(entry)
+      } catch (error) { failures.push(label + '：' + (error.message || String(error))) }
+    }
+    render()
+    if (failures.length) {
+      notice('已导入 ' + done.size + '/' + members.length + ' 项。再次导入同一批次会重试失败项。' + failures.join(' / '), true)
+      return
+    }
+    if (name) {
+      const ids = members.map((_,i) => done.get(i).id)
+      const team = await call('teams.save', { name, ids })
+      teams = [team, ...teams.filter(t => t.id !== team.id)]
+      renderTeams(team.id)
+    }
+    notice(name ? '团队模板「' + name + '」已保存，包含 ' + new Set([...done.values()].map(e=>e.id)).size + ' 位成员。' : '已完成批量导入。')
+    lastBatch = null; selectedMembers.clear(); batchMode = false
+    el('team-name').value = ''; el('source').value = ''
+    switchView('library')
+  } catch (error) { notice(error.message || String(error),true) }
+  finally { setImportBusy(false) }
+}
+async function runImport(value, fromMarket = false) {
+  if (busy) return
+  const input = value.trim()
+  if (!input) { notice('请先粘贴模板链接或选择 JSON 文件。',true); el('source').focus(); return }
+  importingLink = fromMarket ? input : ''
+  try {
+    let data
+    if (input.startsWith('{') || input.startsWith('[')) {
+      if (new Blob([input]).size > 200 * 1024) throw new Error('JSON 超过 200 KiB。')
+      let parsed
+      try { parsed = JSON.parse(input) } catch { throw new Error('JSON 格式有误，请检查引号、逗号和括号。') }
+      if (Array.isArray(parsed)) return await runBatch(parsed)
+      if (Array.isArray(parsed?.members)) {
+        if (typeof parsed.name !== 'string' || !parsed.name.trim()) throw new Error('团队 JSON 需要 name 和 members。')
+        return await runBatch(parsed.members, parsed.name.trim())
+      }
+      data = { template: parsed }
+    } else {
+      const links = input.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+      if (links.length > 1) return await runBatch(links)
+      data = { link: input }
+    }
+    setImportBusy(true)
+    notice('正在读取并转换模板…')
+    const result = await call('library.import',data)
+    recordEntry(result.entry); render(result.entry.id)
+    if (!fromMarket) el('source').value = ''
+    switchView('library')
+    if (fromMarket) await prepareBot(result.entry)
+    else notice(result.entry.name + (result.existing ? ' 已在库中，内容相同。' : ' 已加入模板库。'))
+  } catch (error) { notice(error.message || String(error),true) }
+  finally {
+    importingLink = ''
+    setImportBusy(false)
+  }
+}
+el('form').addEventListener('submit', event => { event.preventDefault(); void runImport(el('source').value) })
+el('choose').addEventListener('click', () => el('file').click())
+el('file').addEventListener('change', async () => {
+  const files = [...el('file').files]; el('file').value = ''
+  if (!files.length) return
+  try {
+    if (files.length > 1) {
+      const templates = []
+      for (const file of files) {
+        if (file.size > 200 * 1024) throw new Error(file.name + ' 超过 200 KiB。')
+        try { templates.push(JSON.parse(await file.text())) } catch { throw new Error(file.name + ' 的 JSON 格式有误。') }
+      }
+      return await runBatch(templates)
+    }
+    const file = files[0]
+    if (file.size > 200 * 1024) throw new Error('JSON 文件超过 200 KiB。')
+    const input = await file.text()
+    if (!/^\s*[{[]/.test(input)) throw new Error('文件内容应为模板 JSON。')
+    await runImport(input)
+  } catch (error) { notice(error.message || String(error),true) }
+})
+const initialRevision = revision
+call('teams.list').then(items => {
+  const present = new Set(teams.map(t => t.id))
+  teams.push(...items.filter(t => !present.has(t.id)))
+  renderTeams()
+}).catch(error => { el('teams').textContent = '团队模板读取失败：' + (error.message || String(error)) })
+call('library.list').then(items => {
+  if (initialRevision === revision) { entries = items; render() }
+  else {
+    const present = new Set(entries.map(item => item.id))
+    entries.push(...items.filter(item => !present.has(item.id)))
+    render(entries[0]?.id)
+  }
+  renderCatalog()
+}).catch(error => { el('list').textContent = '模板库读取失败。'; notice(error.message || String(error),true) })
+void loadCatalog()
+</script>
+</body></html>
