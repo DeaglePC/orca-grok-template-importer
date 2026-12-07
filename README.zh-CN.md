@@ -1,49 +1,61 @@
-<h1 align="center"><img src="docs/images/cover.png" alt="Grok 模板库：将 Grok Bot 模板导入 Orca"></h1>
+<h1 align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/images/cover-zh-mobile.png">
+    <img src="docs/images/cover-zh.png" alt="Grok 模板库。Orca 的市场面板中显示了 Researchy 模板。">
+  </picture>
+</h1>
 
-<p align="center"><a href="README.md" lang="en">English</a> · <strong>简体中文</strong></p>
-
-在 Orca 侧栏浏览 Grok Bot 官方市场，把公开模板转换为可编辑的本地 Markdown 文件。你可以从单个模板创建 Bot，也可以把多个模板保存成一份团队成员清单。
-
+<p align="center"><a href="README.md" lang="en">English</a> &nbsp;·&nbsp; <strong>简体中文</strong></p>
 <p align="center">
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#界面截图">界面截图</a> ·
-  <a href="#批量导入">批量导入</a> ·
-  <a href="#导出格式">导出格式</a> ·
-  <a href="https://grok.com/marketplace">Grok 官方市场</a> ·
-  <a href="LICENSE">MIT 许可证</a>
+  <a href="#快速开始">安装</a> &nbsp;·&nbsp;
+  <a href="#界面截图">操作演示</a> &nbsp;·&nbsp;
+  <a href="#批量导入">团队模板</a> &nbsp;·&nbsp;
+  <a href="#导出格式">导出文件</a>
 </p>
 
-## 快速开始
+在 Grok 官方市场选中一个 Bot，把它的指令、记忆和技能带进 Orca。插件会在本机保存一份可编辑的 Markdown 副本。新 Bot 会在聊天中列出导入计划，由你决定应用哪些内容。
 
-需要 **Orca 桌面版 1.4.280 或更高版本**。插件以当前系统账户运行本地进程，用于读取公开模板并写入本地模板库。安装时请核对 Orca 显示的权限。
+## 快速开始
 
 ```sh
 orca plugin install DeaglePC/orca-grok-template-importer
 ```
 
-1. 在右侧栏打开 **Grok 模板库**。进入 **官方市场**，按名称、作者或简介搜索，也可以按分类筛选。
-2. 在 Windows 上点击 **导入并创建**。插件会保存模板，然后操作 Orca 前台窗口，自动选择文件夹并填写 Bot 名称。
-3. 核对表单后点 **创建**。新 Bot 会在聊天中列出导入计划，由你确认要应用的内容。
+需要 **Orca 桌面版 1.4.280 或更高版本**。安装时请核对 Orca 显示的「受信任的本地进程」权限。插件会以当前系统账户读取公开模板，并把文件保存到用户主目录。
 
-也可以手动创建。在 **我的模板** 展开已保存的条目，复制模板文件夹路径。点击 Orca 左侧 **Bots → +**，将鼠标停在 **新建 bot** 上，在子菜单中选择 **从其他应用导入**，然后选择该文件夹。
+1. **挑选模板。** 在 Orca 右侧栏打开 **Grok 模板库**，进入 **官方市场**。可以按名称、作者或简介搜索，也可以按分类筛选。
+2. **填写表单。** 在 Windows 上点击 **导入并创建**。插件会保存模板，并在 Orca 前台打开创建表单，填好文件夹和 Bot 名称。
+3. **确认创建。** 核对表单后点 **创建**，然后到新 Bot 的聊天里确认要应用的内容。
+
+<details>
+<summary>手动从已保存的文件夹导入</summary>
+
+在 **我的模板** 中展开条目并复制文件夹路径。点击 Orca 左侧 **Bots → +**，将鼠标停在 **新建 bot** 上，选择 **从其他应用导入**。选中导出文件夹后即可核对 Bot 名称。
+
+</details>
 
 ## 界面截图
 
-市场截图中，「工程」分类列出了 *Projects Manager* 和 *Researchy*。批量导入截图中，*Recruiting Coordinator* 和 *Talent Discovery* 已被选为招聘团队的成员。点击图片可查看原图。
+这段演示使用市场上的 *Recruiting Coordinator* 和 *Talent Discovery*，展示如何筛选招聘模板、勾选两位成员，以及在「我的模板」中找到保存好的团队。
 
 <p align="center">
-  <a href="docs/images/marketplace.png"><img src="docs/images/marketplace.png" width="385" align="top" alt="官方市场按工程分类筛选，列出 Projects Manager、Researchy 及各自的导入按钮"></a>
-  <a href="docs/images/batch-import.png"><img src="docs/images/batch-import.png" width="385" align="top" alt="批量导入中已勾选两个招聘模板，团队名称为 Hiring team"></a>
+  <a href="docs/images/batch-tour.gif"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/batch-import.png">
+    <img src="docs/images/batch-tour.gif" width="540" alt="四步实机演示：按招聘分类筛选，勾选两个模板，填写 Hiring team，再在我的模板中查看两位成员。">
+  </picture></a>
 </p>
+<p align="center"><a href="docs/images/marketplace.png">市场筛选原图</a> &nbsp;·&nbsp; <a href="docs/images/batch-import.png">批量勾选原图</a></p>
 
 ## 批量导入
 
-点击 **批量导入**，勾选模板后点 **导入所选**。填写团队名称，即可在 **我的模板** 找到成员清单。需要原生群聊时，在 Orca 中创建所需的成员 Bot，再将它们加入群组。
+点击 **批量导入**，勾选模板后点 **导入所选**。团队名称留空时分别保存各个模板，填写名称后还会在 **我的模板** 中保存成员清单。需要原生群聊时，在 Orca 中创建成员 Bot，再将它们加入群组。
 
-**手动导入** 支持每行粘贴一个模板链接，也支持导入 UTF-8 JSON 文件，每个文件最多 200 KiB。新版市场详情链接、旧版 `x.ai/bot/…` 链接和 `grokbot://` 模板链接都可以使用。
+在 **手动导入** 中，也可以每行粘贴一个链接，或导入 UTF-8 JSON 文件，每个文件最多 200 KiB。支持市场详情页、旧版 `x.ai/bot/…` 链接和 `grokbot://` 模板链接。[浏览 Grok 官方市场](https://grok.com/marketplace)
 
 <details>
-<summary>查看截图中招聘团队的 JSON 示例</summary>
+<summary>复制演示中的招聘团队</summary>
+
+将这份 JSON 粘贴到 **手动导入**，即可保存相同的两人团队。
 
 ```json
 {
@@ -59,17 +71,19 @@ orca plugin install DeaglePC/orca-grok-template-importer
 
 ## 导出格式
 
-模板位于用户主目录下的 `Orca Templates/Grok`。每个模板有自己的 `*-export` 文件夹，文件取决于来源公开了哪些内容。
+在用户主目录的 `Orca Templates/Grok` 下可以查看或备份模板文件。以下是实际导出的 [Researchy 模板](https://grok.com/marketplace/bots/researchy)。
 
-| 文件 | 内容 |
-| --- | --- |
-| `SOUL.md` | Bot 名称、简介和指令 |
-| `MEMORY.md` | 模板记忆 |
-| `skills/<名称>/SKILL.md` | 每项技能一份文件，保存公开描述或指令 |
-| `ROUTINES.md` · `INTEGRATIONS.md` | 例行任务和连接器说明，供 Orca 导入时核对 |
-| `SOURCE.md` | 来源提供的链接或作者信息 |
+```text
+Researchy-export/
+├── SOUL.md
+├── MEMORY.md
+├── skills/
+│   └── grok-cli-research-pass/
+│       └── SKILL.md
+└── SOURCE.md
+```
 
-部分市场条目只公开摘要。如果你有更完整的指令，可在 **手动导入** 中粘贴包含 `name` 和 `instructions` 的 JSON 对象。
+`SOUL.md` 保存 Bot 的简介和指令，记忆与技能各有自己的文件。含例行任务或连接器的模板还会生成 `ROUTINES.md` 或 `INTEGRATIONS.md`，供导入时核对。如果市场只公开摘要，而你有更完整的指令，可以手动导入包含 `name` 和 `instructions` 的 JSON。
 
 ## 开发
 
@@ -80,4 +94,4 @@ orca plugin validate .
 orca plugin test .
 ```
 
-插件源代码采用 [MIT 许可证](LICENSE)。
+[MIT 许可证](LICENSE) · [反馈问题](https://github.com/DeaglePC/orca-grok-template-importer/issues)
